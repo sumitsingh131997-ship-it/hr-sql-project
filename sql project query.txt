@@ -1,0 +1,204 @@
+Query 1: Total employees
+SELECT COUNT(*) AS total_employees
+FROM employees;
+Query 2: Employees by department
+SELECT d.department_name,
+       COUNT(e.employee_id) AS employee_count
+FROM departments d
+LEFT JOIN employees e
+    ON d.department_id = e.department_id
+GROUP BY d.department_name
+ORDER BY employee_count DESC;
+Query 3: Average salary by department
+SELECT d.department_name,
+       ROUND(AVG(e.salary), 2) AS avg_salary
+FROM employees e
+JOIN departments d
+    ON e.department_id = d.department_id
+GROUP BY d.department_name
+ORDER BY avg_salary DESC;
+Query 4: Department-wise salary expense
+SELECT d.department_name,
+       ROUND(SUM(e.salary), 2) AS total_salary_expense
+FROM employees e
+JOIN departments d
+    ON e.department_id = d.department_id
+GROUP BY d.department_name
+ORDER BY total_salary_expense DESC;
+Query 5: Top 10 highest paid employees
+SELECT employee_id,
+       first_name,
+       last_name,
+       salary
+FROM employees
+ORDER BY salary DESC
+LIMIT 10;
+Query 6: Employees earning above department average
+SELECT e.employee_id,
+       e.first_name,
+       e.last_name,
+       d.department_name,
+       e.salary
+FROM employees e
+JOIN departments d
+    ON e.department_id = d.department_id
+WHERE e.salary > (
+    SELECT AVG(e2.salary)
+    FROM employees e2
+    WHERE e2.department_id = e.department_id
+)
+ORDER BY d.department_name, e.salary DESC;
+Query 7: Salary rank within each department
+SELECT e.employee_id,
+       e.first_name,
+       e.last_name,
+       d.department_name,
+       e.salary,
+       DENSE_RANK() OVER (
+           PARTITION BY e.department_id
+           ORDER BY e.salary DESC
+       ) AS salary_rank
+FROM employees e
+JOIN departments d
+    ON e.department_id = d.department_id
+ORDER BY d.department_name, salary_rank;
+Query 8: Manager-wise team size
+SELECT m.employee_id AS manager_id,
+       CONCAT(m.first_name, ' ', m.last_name) AS manager_name,
+       COUNT(e.employee_id) AS team_size
+FROM employees e
+JOIN employees m
+    ON e.manager_id = m.employee_id
+GROUP BY m.employee_id, manager_name
+ORDER BY team_size DESC;
+Query 9: Employees with no manager
+SELECT employee_id,
+       first_name,
+       last_name,
+       job_id
+FROM employees
+WHERE manager_id IS NULL;
+Query 10: Employees with their manager names
+SELECT e.employee_id,
+       CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+       CONCAT(m.first_name, ' ', m.last_name) AS manager_name
+FROM employees e
+LEFT JOIN employees m
+    ON e.manager_id = m.employee_id
+ORDER BY employee_name;
+Query 11: Employees by country
+SELECT c.country_name,
+       COUNT(e.employee_id) AS employee_count
+FROM employees e
+JOIN departments d
+    ON e.department_id = d.department_id
+JOIN locations l
+    ON d.location_id = l.location_id
+JOIN countries c
+    ON l.country_id = c.country_id
+GROUP BY c.country_name
+ORDER BY employee_count DESC;
+Query 12: Employees by region
+SELECT r.region_name,
+       COUNT(e.employee_id) AS employee_count
+FROM employees e
+JOIN departments d
+    ON e.department_id = d.department_id
+JOIN locations l
+    ON d.location_id = l.location_id
+JOIN countries c
+    ON l.country_id = c.country_id
+JOIN regions r
+    ON c.region_id = r.region_id
+GROUP BY r.region_name
+ORDER BY employee_count DESC;
+Query 13: Highest paid employee in each department
+WITH dept_salary_rank AS (
+    SELECT e.employee_id,
+           e.first_name,
+           e.last_name,
+           e.salary,
+           d.department_name,
+           ROW_NUMBER() OVER (
+               PARTITION BY e.department_id
+               ORDER BY e.salary DESC
+           ) AS rn
+    FROM employees e
+    JOIN departments d
+        ON e.department_id = d.department_id
+)
+SELECT employee_id,
+       first_name,
+       last_name,
+       department_name,
+       salary
+FROM dept_salary_rank
+WHERE rn = 1;
+Query 14: Employees whose salary is outside job salary band
+SELECT e.employee_id,
+       e.first_name,
+       e.last_name,
+       j.job_title,
+       e.salary,
+       j.min_salary,
+       j.max_salary
+FROM employees e
+JOIN jobs j
+    ON e.job_id = j.job_id
+WHERE e.salary < j.min_salary
+   OR e.salary > j.max_salary;
+Query 15: Employees who changed jobs
+SELECT employee_id,
+       COUNT(*) AS total_job_changes
+FROM job_history
+GROUP BY employee_id
+ORDER BY total_job_changes DESC;
+Query 16: Employee tenure in company
+SELECT employee_id,
+       first_name,
+       last_name,
+       hire_date,
+       TIMESTAMPDIFF(YEAR, hire_date, CURDATE()) AS years_in_company
+FROM employees
+ORDER BY years_in_company DESC;
+Query 17: Department with highest average salary
+SELECT d.department_name,
+       ROUND(AVG(e.salary), 2) AS avg_salary
+FROM employees e
+JOIN departments d
+    ON e.department_id = d.department_id
+GROUP BY d.department_name
+ORDER BY avg_salary DESC
+LIMIT 1;
+Query 18: Department salary spread
+SELECT d.department_name,
+       MAX(e.salary) AS highest_salary,
+       MIN(e.salary) AS lowest_salary,
+       MAX(e.salary) - MIN(e.salary) AS salary_gap
+FROM employees e
+JOIN departments d
+    ON e.department_id = d.department_id
+GROUP BY d.department_name
+ORDER BY salary_gap DESC;
+Query 19: City-wise employee count
+SELECT l.city,
+       COUNT(e.employee_id) AS employee_count
+FROM employees e
+JOIN departments d
+    ON e.department_id = d.department_id
+JOIN locations l
+    ON d.location_id = l.location_id
+GROUP BY l.city
+ORDER BY employee_count DESC;
+Query 20: Full employee detail from view
+SELECT employee_id,
+       first_name,
+       last_name,
+       department_name,
+       job_title,
+       city,
+       country_name,
+       region_name,
+       salary
+FROM emp_details_view
+ORDER BY salary DESC;
